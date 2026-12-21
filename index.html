@@ -8,15 +8,18 @@
     body { font-family: system-ui, sans-serif; margin: 0; background: #f6f7f9; color: #111; }
     header { background: #fff; padding: 14px 20px; border-bottom: 1px solid #e5e7eb; position: sticky; top: 0; z-index: 10; }
     .wrap { max-width: 960px; margin: 0 auto; padding: 18px; }
-    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+    .toolbar, .form-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
     input, select { padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 10px; background: #fff; font-size: 14px; }
-    input { flex: 1; min-width: 200px; }
+    input { flex: 1; min-width: 180px; }
+    .panel { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px; margin-bottom: 16px; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
     .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; }
+    .thumb { width: 100%; height: 140px; object-fit: cover; border-radius: 8px; background: #eef2f7; margin-bottom: 10px; }
     .price { font-weight: 700; margin: 8px 0 12px; }
     .badge { display: inline-block; font-size: 12px; padding: 3px 8px; border-radius: 999px; background: #dcfce7; color: #166534; }
     .badge.out { background: #fee2e2; color: #991b1b; }
     button { cursor: pointer; border: 0; border-radius: 10px; padding: 10px 12px; font-weight: 600; background: #111827; color: #fff; }
+    button.secondary { background: #e5e7eb; color: #111827; }
     button:disabled { opacity: 0.4; cursor: not-allowed; }
     .cart-bar { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); width: min(920px, calc(100% - 24px)); background: #111827; color: #fff; padding: 12px 16px; border-radius: 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
     .wa-btn { background: #16a34a; color: #fff; text-decoration: none; padding: 10px 14px; border-radius: 10px; font-weight: 700; font-size: 14px; }
@@ -24,12 +27,28 @@
 </head>
 <body>
   <header>
-    <div class="wrap" style="padding:0; display:flex; justify-content:space-between; align-items:center;">
+    <div class="wrap" style="padding:0; display:flex; justify-content:space-between; align-items:center; gap:10px;">
       <strong>JAYA WIJAYA</strong>
-      <span style="font-size:13px; color:#6b7280;">Katalog &amp; Order WA</span>
+      <button class="secondary" onclick="toggleForm()">+ Tambah Produk</button>
     </div>
   </header>
-  <main class="wrap" style="padding-bottom:90px;">
+
+  <main class="wrap" style="padding-bottom:96px;">
+    <section id="addPanel" class="panel" style="display:none;">
+      <h3 style="margin:0 0 10px; font-size:15px;">Tambah Produk Baru (Simpan Lokal)</h3>
+      <div class="form-grid">
+        <input id="pName" type="text" placeholder="Nama produk" />
+        <input id="pPrice" type="number" placeholder="Harga (contoh: 150000)" />
+        <input id="pImg" type="url" placeholder="Link foto (opsional)" />
+        <select id="pStock">
+          <option value="Tersedia">Tersedia</option>
+          <option value="Habis">Habis</option>
+        </select>
+        <button onclick="addProduct()">Simpan</button>
+        <button class="secondary" onclick="resetProducts()">Reset Default</button>
+      </div>
+    </section>
+
     <div class="toolbar">
       <input id="q" type="search" placeholder="Cari nama produk..." oninput="render()" />
       <select id="stockFilter" onchange="render()">
@@ -48,13 +67,45 @@
 
   <script>
     const WA_NUMBER = "6285111591118";
-    const products = [
-      { id: 1, name: "Contoh Produk A", price: 150000, stock: "Tersedia" },
-      { id: 2, name: "Contoh Produk B", price: 275000, stock: "Tersedia" },
-      { id: 3, name: "Contoh Produk C", price: 95000, stock: "Habis" }
+    const STORAGE_KEY = "jw_products_v1";
+    const DEFAULT_PRODUCTS = [
+      { id: 1, name: "Contoh Produk A", price: 150000, stock: "Tersedia", img: "" },
+      { id: 2, name: "Contoh Produk B", price: 275000, stock: "Tersedia", img: "" },
+      { id: 3, name: "Contoh Produk C", price: 95000, stock: "Habis", img: "" }
     ];
+
+    let products = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || [...DEFAULT_PRODUCTS];
     const cart = {};
     const fmt = (n) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(n);
+
+    function saveProducts() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
+    }
+
+    function toggleForm() {
+      const el = document.getElementById("addPanel");
+      el.style.display = el.style.display === "none" ? "block" : "none";
+    }
+
+    function addProduct() {
+      const name = document.getElementById("pName").value.trim();
+      const price = Number(document.getElementById("pPrice").value);
+      const img = document.getElementById("pImg").value.trim();
+      const stock = document.getElementById("pStock").value;
+      if (!name || !price) return alert("Isi nama produk dan harga terlebih dahulu.");
+      products.unshift({ id: Date.now(), name, price, stock, img });
+      saveProducts();
+      document.getElementById("pName").value = "";
+      document.getElementById("pPrice").value = "";
+      document.getElementById("pImg").value = "";
+      render();
+    }
+
+    function resetProducts() {
+      products = [...DEFAULT_PRODUCTS];
+      saveProducts();
+      render();
+    }
 
     function addToCart(id) {
       cart[id] = (cart[id] || 0) + 1;
@@ -88,6 +139,7 @@
       document.getElementById("catalog").innerHTML = list.map(p => `
         <div class="card">
           <div>
+            ${p.img ? `<img class="thumb" src="${p.img}" alt="${p.name}" onerror="this.style.display='none'" />` : `<div class="thumb"></div>`}
             <span class="badge ${p.stock === "Habis" ? "out" : ""}">${p.stock}</span>
             <h3 style="margin:10px 0 4px; font-size:16px;">${p.name}</h3>
             <div class="price">${fmt(p.price)}</div>
